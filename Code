@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<title>Vakyadhaara – Track Your Time Learning About Jesus</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#0a0c10;color:#e8e0d0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;max-width:480px;margin:0 auto}
+::-webkit-scrollbar{display:none}
+input,button{font-family:inherit}
+
+@keyframes fall{0%{transform:translateY(-10px) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes popIn{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+
+.confetti{position:fixed;top:0;pointer-events:none;z-index:9999;animation:fall 2.4s ease-in forwards}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:rgba(13,25,30,.96);backdrop-filter:blur(12px);border:1px solid #a8d8d0;border-radius:32px;padding:11px 24px;font-size:14px;color:#a8d8d0;z-index:1000;display:flex;align-items:center;gap:8px;box-shadow:0 4px 32px rgba(0,0,0,.6);font-weight:600;white-space:nowrap;animation:slideUp .25s ease}
+.celebrate-overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:1001;padding:0 24px}
+.celebrate-card{background:linear-gradient(135deg,#0d1f24,#0a1a1e);border:1px solid #a8d8d0;border-radius:28px;padding:36px 32px;text-align:center;width:100%;max-width:320px;box-shadow:0 0 80px rgba(168,216,208,.25);animation:popIn .35s ease}
+.badge-overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1001;display:flex;flex-direction:column;justify-content:flex-end}
+.badge-sheet{background:#0d1518;border-radius:24px 24px 0 0;padding:24px 20px 48px;max-height:75vh;overflow-y:auto}
+.badge-handle{width:36px;height:4px;background:#1a2e30;border-radius:2px;margin:0 auto 20px}
+.hero-card{margin:0 16px 14px;background:linear-gradient(135deg,#0d2028,#0a1820);border:1px solid #1a3a40;border-radius:22px;padding:20px;position:relative;overflow:hidden}
+.stat-mini{background:#0a1215;border-radius:12px;padding:10px 8px;text-align:center;cursor:pointer}
+.book-card{border-radius:18px;overflow:hidden;border:1px solid #111820;transition:border-color .2s}
+.book-card.open{border-color:#2a5060}
+.book-card.complete{border-color:#1a3a2a;background:#0a1a10}
+.book-card.current{background:#0d1f26}
+.book-row{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;user-select:none}
+.book-icon{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.chap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:7px}
+.chbtn{height:40px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.chbtn:active{transform:scale(.88)}
+.chbtn.done{background:linear-gradient(135deg,#4a9a90,#a8d8d0);border:1.5px solid #a8d8d0;color:#0a0c10;box-shadow:0 0 10px rgba(168,216,208,.3)}
+.chbtn.undone{background:#0d1518;border:1.5px solid #1a2e30;color:#3a6a70}
+.filter-btn{padding:8px 18px;border-radius:20px;font-size:13px;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .2s}
+.filter-btn.active{background:#a8d8d0;border:1.5px solid #a8d8d0;color:#0a0c10;font-weight:700}
+.filter-btn.inactive{background:transparent;border:1.5px solid #1a2e30;color:#4a7870}
+</style>
+</head>
+<body>
+
+<div id="confetti-container"></div>
+<div id="toast" class="toast" style="display:none"></div>
+
+<div id="celebrate-overlay" class="celebrate-overlay" style="display:none" onclick="hideCelebrate()">
+  <div class="celebrate-card">
+    <div id="cel-icon" style="font-size:60px;margin-bottom:12px;line-height:1"></div>
+    <div style="font-size:10px;letter-spacing:4px;color:#4a9890;text-transform:uppercase;margin-bottom:8px">Achievement Unlocked</div>
+    <div id="cel-label" style="font-size:22px;color:#a8d8d0;font-weight:700;margin-bottom:10px"></div>
+    <div id="cel-msg" style="font-size:15px;color:#9ab8b4;line-height:1.7;margin-bottom:20px"></div>
+    <div style="font-size:11px;color:#2a5a5a;border:1px solid #1a3a3e;border-radius:20px;padding:8px 20px;display:inline-block">Tap to continue</div>
+  </div>
+</div>
+
+<div id="badge-overlay" class="badge-overlay" style="display:none" onclick="hideBadges()">
+  <div class="badge-sheet" onclick="event.stopPropagation()">
+    <div class="badge-handle"></div>
+    <div style="font-size:11px;letter-spacing:3px;color:#4a7870;text-transform:uppercase;margin-bottom:16px">Your Badges · <span id="badge-count">0</span>/10</div>
+    <div id="badge-list"></div>
+  </div>
+</div>
+
+<div style="padding:0 0 32px">
+
+  <!-- Header -->
+  <div style="padding:32px 20px 20px;text-align:center">
+    <div style="font-size:10px;letter-spacing:5px;color:#4a7870;margin-bottom:8px;text-transform:uppercase">Vakyadhaara</div>
+    <div style="font-size:24px;font-weight:700;color:#fff;line-height:1.25;margin-bottom:8px">
+      Track Your Time Spent<br>
+      <span style="background:linear-gradient(90deg,#a8d8d0,#7ab8b0);-webkit-background-clip:text;-webkit-text-fill-color:transparent">Learning About Jesus</span>
+    </div>
+    <div style="font-size:12px;color:#4a7870;font-style:italic">"Your word is a lamp to my feet" — Psalm 119:105</div>
+  </div>
+
+  <!-- Hero card -->
+  <div class="hero-card">
+    <div style="position:absolute;top:-30px;right:-20px;font-size:100px;opacity:.04;user-select:none">✞</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">
+      <div>
+        <div style="font-size:10px;letter-spacing:3px;color:#4a7870;text-transform:uppercase;margin-bottom:4px">Progress</div>
+        <div style="font-size:38px;font-weight:800;line-height:1;color:#a8d8d0"><span id="pct-num">0</span><span style="font-size:20px;color:#3a6a70;font-weight:400">%</span></div>
+        <div style="font-size:12px;color:#4a6a70;margin-top:2px"><span id="done-num">0</span> of 1189 chapters</div>
+      </div>
+      <div id="next-reward-box" style="background:#0a1520;border:1px solid #1a3040;border-radius:16px;padding:10px 14px;text-align:center;min-width:100px"></div>
+    </div>
+    <div style="background:#0a1215;border-radius:20px;height:10px;overflow:hidden;margin-bottom:6px">
+      <div id="prog-bar" style="background:linear-gradient(90deg,#4a9a90,#a8d8d0);height:100%;width:0%;border-radius:20px;transition:width .5s ease;box-shadow:0 0 10px rgba(168,216,208,.35)"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:10px;color:#1a4050;margin-bottom:16px">
+      <span id="prog-left">0 chapters</span><span id="prog-right"></span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div class="stat-mini"><div style="font-size:16px;font-weight:700;color:#5e8b5e"><span id="ot-done">0</span><span style="font-size:10px;color:#2a4a50;font-weight:400">/929</span></div><div style="font-size:9px;color:#2a4a50;letter-spacing:1px;text-transform:uppercase;margin-top:2px;line-height:1.3">Old Test.</div></div>
+      <div class="stat-mini"><div style="font-size:16px;font-weight:700;color:#a8d8d0"><span id="nt-done">0</span><span style="font-size:10px;color:#2a4a50;font-weight:400">/260</span></div><div style="font-size:9px;color:#2a4a50;letter-spacing:1px;text-transform:uppercase;margin-top:2px;line-height:1.3">New Test.</div></div>
+      <div class="stat-mini" onclick="showBadges()"><div style="font-size:16px;font-weight:700;color:#c8a06a"><span id="badge-earned">0</span><span style="font-size:10px;color:#2a4a50;font-weight:400">/10</span></div><div style="font-size:9px;color:#2a4a50;letter-spacing:1px;text-transform:uppercase;margin-top:2px;line-height:1.3">Badges 🏅</div></div>
+    </div>
+  </div>
+
+  <!-- Search + filters -->
+  <div style="padding:0 16px;margin-bottom:12px">
+    <div style="position:relative;margin-bottom:10px">
+      <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:14px;color:#2a4a50">🔍</span>
+      <input id="search-input" oninput="renderBooks()" placeholder="Search book..." style="width:100%;padding:11px 14px 11px 38px;border-radius:14px;border:1px solid #1a2e30;background:#0d1518;color:#e8e0d0;font-size:15px;outline:none;-webkit-appearance:none"/>
+    </div>
+    <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:2px">
+      <button class="filter-btn active" id="f-ALL" onclick="setFilter('ALL')">All Books</button>
+      <button class="filter-btn inactive" id="f-OT" onclick="setFilter('OT')">Old Testament</button>
+      <button class="filter-btn inactive" id="f-NT" onclick="setFilter('NT')">New Testament</button>
+      <span id="saving-label" style="font-size:11px;color:#2a5a5a;align-self:center;flex-shrink:0;display:none">saving…</span>
+    </div>
+  </div>
+
+  <!-- Book list -->
+  <div id="book-list" style="display:flex;flex-direction:column;gap:6px;padding:0 16px"></div>
+
+  <div style="text-align:center;margin-top:28px;font-size:9px;color:#1a2a30;letter-spacing:3px">VAKYADHAARA · 66 BOOKS · 1,189 CHAPTERS</div>
+</div>
+
+<script>
+const BOOKS=[
+  {b:"Genesis",ch:50,t:"OT"},{b:"Exodus",ch:40,t:"OT"},{b:"Leviticus",ch:27,t:"OT"},{b:"Numbers",ch:36,t:"OT"},{b:"Deuteronomy",ch:34,t:"OT"},{b:"Joshua",ch:24,t:"OT"},{b:"Judges",ch:21,t:"OT"},{b:"Ruth",ch:4,t:"OT"},{b:"1 Samuel",ch:31,t:"OT"},{b:"2 Samuel",ch:24,t:"OT"},{b:"1 Kings",ch:22,t:"OT"},{b:"2 Kings",ch:25,t:"OT"},{b:"1 Chronicles",ch:29,t:"OT"},{b:"2 Chronicles",ch:36,t:"OT"},{b:"Ezra",ch:10,t:"OT"},{b:"Nehemiah",ch:13,t:"OT"},{b:"Esther",ch:10,t:"OT"},{b:"Job",ch:42,t:"OT"},{b:"Psalms",ch:150,t:"OT",now:true},{b:"Proverbs",ch:31,t:"OT"},{b:"Ecclesiastes",ch:12,t:"OT"},{b:"Song of Solomon",ch:8,t:"OT"},{b:"Isaiah",ch:66,t:"OT"},{b:"Jeremiah",ch:52,t:"OT"},{b:"Lamentations",ch:5,t:"OT"},{b:"Ezekiel",ch:48,t:"OT"},{b:"Daniel",ch:12,t:"OT"},{b:"Hosea",ch:14,t:"OT"},{b:"Joel",ch:3,t:"OT"},{b:"Amos",ch:9,t:"OT"},{b:"Obadiah",ch:1,t:"OT"},{b:"Jonah",ch:4,t:"OT"},{b:"Micah",ch:7,t:"OT"},{b:"Nahum",ch:3,t:"OT"},{b:"Habakkuk",ch:3,t:"OT"},{b:"Zephaniah",ch:3,t:"OT"},{b:"Haggai",ch:2,t:"OT"},{b:"Zechariah",ch:14,t:"OT"},{b:"Malachi",ch:4,t:"OT"},
+  {b:"Matthew",ch:28,t:"NT"},{b:"Mark",ch:16,t:"NT"},{b:"Luke",ch:24,t:"NT"},{b:"John",ch:21,t:"NT"},{b:"Acts",ch:28,t:"NT"},{b:"Romans",ch:16,t:"NT"},{b:"1 Corinthians",ch:16,t:"NT"},{b:"2 Corinthians",ch:13,t:"NT"},{b:"Galatians",ch:6,t:"NT"},{b:"Ephesians",ch:6,t:"NT"},{b:"Philippians",ch:4,t:"NT"},{b:"Colossians",ch:4,t:"NT"},{b:"1 Thessalonians",ch:5,t:"NT"},{b:"2 Thessalonians",ch:3,t:"NT"},{b:"1 Timothy",ch:6,t:"NT"},{b:"2 Timothy",ch:4,t:"NT"},{b:"Titus",ch:3,t:"NT"},{b:"Philemon",ch:1,t:"NT"},{b:"Hebrews",ch:13,t:"NT"},{b:"James",ch:5,t:"NT"},{b:"1 Peter",ch:5,t:"NT"},{b:"2 Peter",ch:3,t:"NT"},{b:"1 John",ch:5,t:"NT"},{b:"2 John",ch:1,t:"NT"},{b:"3 John",ch:1,t:"NT"},{b:"Jude",ch:1,t:"NT"},{b:"Revelation",ch:22,t:"NT"}
+];
+
+const REWARDS=[
+  {at:1,icon:"🌱",label:"First Step",msg:"You've begun the greatest journey."},
+  {at:10,icon:"🔥",label:"On Fire",msg:"10 chapters! The Word is alive in you."},
+  {at:25,icon:"⭐",label:"Seeker",msg:"25 chapters deep. Keep seeking!"},
+  {at:50,icon:"📖",label:"Devoted Reader",msg:"50 chapters! Your faith is growing."},
+  {at:100,icon:"🏅",label:"Century Mark",msg:"100 chapters! You're truly dedicated."},
+  {at:150,icon:"💎",label:"Psalms Complete",msg:"All 150 Psalms! A heart after God."},
+  {at:250,icon:"🌟",label:"Word Walker",msg:"250 chapters! Walking in the Word."},
+  {at:500,icon:"🏆",label:"Halfway There",msg:"500 chapters! Halfway through the Bible!"},
+  {at:929,icon:"👑",label:"Old Testament Done",msg:"The entire Old Testament! Incredible."},
+  {at:1189,icon:"✝️",label:"Bible Complete",msg:"You've read the entire Holy Bible. Glory!"}
+];
+
+let done={}, openBook="Psalms", curFilter="ALL", prevTotal=0, toastTimer=null;
+
+// ── Storage ──
+function load(){
+  try{const s=localStorage.getItem("vd_en"); if(s) done=JSON.parse(s);}catch(e){}
+  BOOKS.forEach(bk=>{if(!done[bk.b])done[bk.b]={};});
+  prevTotal=totalDone();
+}
+function save(){
+  try{localStorage.setItem("vd_en",JSON.stringify(done));}catch(e){}
+  const lbl=document.getElementById("saving-label");
+  lbl.style.display="inline";
+  setTimeout(()=>lbl.style.display="none",800);
+}
+
+// ── Counts ──
+function rec(book){return Object.values((done[book])||{}).filter(Boolean).length;}
+function totalDone(){return BOOKS.reduce((s,bk)=>s+rec(bk.b),0);}
+
+// ── UI updates ──
+function updateHero(){
+  const td=totalDone(), pct=Math.round(td/1189*100);
+  const otD=BOOKS.filter(b=>b.t==="OT").reduce((s,b)=>s+rec(b.b),0);
+  const ntD=BOOKS.filter(b=>b.t==="NT").reduce((s,b)=>s+rec(b.b),0);
+  const earned=REWARDS.filter(r=>r.at<=td);
+  const next=REWARDS.find(r=>r.at>td);
+  document.getElementById("pct-num").textContent=pct;
+  document.getElementById("done-num").textContent=td;
+  document.getElementById("prog-bar").style.width=pct+"%";
+  document.getElementById("prog-left").textContent=td+" chapters";
+  document.getElementById("ot-done").textContent=otD;
+  document.getElementById("nt-done").textContent=ntD;
+  document.getElementById("badge-earned").textContent=earned.length;
+  document.getElementById("badge-count").textContent=earned.length;
+  if(next){
+    document.getElementById("prog-right").textContent=next.at+" chapters";
+    document.getElementById("next-reward-box").innerHTML=`<div style="font-size:10px;letter-spacing:2px;color:#3a6a70;text-transform:uppercase;margin-bottom:4px">Next</div><div style="font-size:24px">${next.icon}</div><div style="font-size:11px;color:#7ab8b0;font-weight:600;margin-top:2px">${next.label}</div><div style="font-size:10px;color:#3a6a70;margin-top:1px">${next.at-td} to go</div>`;
+  }
+}
+
+// ── Render books ──
+function renderBooks(){
+  const q=document.getElementById("search-input").value.toLowerCase();
+  const list=document.getElementById("book-list");
+  list.innerHTML="";
+  BOOKS.forEach(bk=>{
+    if(curFilter!=="ALL"&&bk.t!==curFilter)return;
+    if(q&&!bk.b.toLowerCase().includes(q))return;
+    const r=rec(bk.b), p=Math.round(r/bk.ch*100), isDone=r===bk.ch, isOpen=openBook===bk.b;
+
+    const card=document.createElement("div");
+    card.className="book-card"+(isOpen?" open":"")+(isDone?" complete":bk.now?" current":"");
+
+    // Book row
+    const row=document.createElement("div");
+    row.className="book-row";
+    row.onclick=()=>{openBook=isOpen?null:bk.b;renderBooks();};
+    const iconBg=isDone?"#1a3a2a":bk.now?"#0a2a34":"#0a1520";
+    const iconBorder=isDone?"#3a6a4a":bk.now?"#2a5a68":"#1a2a38";
+    const icon=isDone?"✅":bk.now?"📖":bk.t==="NT"?"✝️":"📜";
+    const nameColor=isDone?"#5e8b5e":bk.now?"#a8d8d0":"#c8e0dc";
+    const barColor=isDone?"linear-gradient(90deg,#3a7a5a,#5e8b5e)":bk.now?"linear-gradient(90deg,#4a9a90,#a8d8d0)":"#1a4050";
+    const nowBadge=bk.now?`<span style="font-size:9px;background:#a8d8d0;color:#0a0c10;padding:2px 8px;border-radius:10px;font-weight:700;letter-spacing:.5px">NOW</span>`:"";
+    const doneBadge=isDone?`<span style="font-size:9px;background:#1a3a2a;color:#5e8b5e;padding:2px 8px;border-radius:10px;font-weight:700;letter-spacing:.5px">DONE ✓</span>`:"";
+    row.innerHTML=`
+      <div class="book-icon" style="background:${iconBg};border:1px solid ${iconBorder}">${icon}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;flex-wrap:wrap">
+          <span style="font-size:15px;font-weight:600;color:${nameColor}">${bk.b}</span>${nowBadge}${doneBadge}
+        </div>
+        <div style="background:#0a1215;border-radius:6px;height:5px;overflow:hidden">
+          <div style="background:${barColor};height:100%;width:${p}%;border-radius:6px;transition:width .4s ease"></div>
+        </div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:14px;font-weight:700;color:${isDone?"#5e8b5e":"#a8d8d0"};line-height:1">${r}<span style="font-size:10px;color:#2a4a50;font-weight:400">/${bk.ch}</span></div>
+        <div style="font-size:10px;color:#2a5060;margin-top:3px">${p}%</div>
+      </div>
+      <div style="color:#2a4a50;font-size:13px;flex-shrink:0;margin-left:2px">${isOpen?"▲":"▼"}</div>`;
+    card.appendChild(row);
+
+    // Chapter panel
+    if(isOpen){
+      const panel=document.createElement("div");
+      panel.style.cssText="background:#080b0e;border-top:1px solid #1a2530;padding:16px 14px 18px";
+      let btns="";
+      for(let c=1;c<=bk.ch;c++){
+        const d=done[bk.b]&&done[bk.b][c];        btns+=`<button class="chbtn ${d?"done":"undone"}" onclick="toggleChap('${bk.b.replace(/'/g,"\\'")}',${c},event)">${c}</button>`;
+      }
+      panel.innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-size:11px;color:#4a7870;letter-spacing:1px;text-transform:uppercase">${bk.b} · Chapters</div>
+          <div style="font-size:11px;color:#4a9890;font-weight:600">${r}/${bk.ch} logged</div>
+        </div>
+        <div class="chap-grid">${btns}</div>
+        <div style="font-size:11px;color:#1a4050;margin-top:12px;text-align:center">Tap a chapter to mark it as read ✓</div>`;
+      card.appendChild(panel);
+    }
+    list.appendChild(card);
+  });
+}
+
+// ── Toggle chapter ──
+function toggleChap(book, ch, e){
+  e.stopPropagation();
+  if(!done[book])done[book]={};
+  done[book][ch]=!done[book][ch];
+  const newTotal=totalDone();
+  const bk=BOOKS.find(b=>b.b===book);
+  const bookRec=rec(book);
+  const isBookNowDone=bookRec===bk.ch;
+
+  const reward=REWARDS.find(r=>r.at===newTotal&&newTotal>prevTotal);
+  if(reward){fireConfetti();showCelebrate(reward);}
+  else if(isBookNowDone&&done[book][ch]){fireConfetti();showToast(`${book} complete! 🎉`,"🎊",3000);}
+  else if(done[book][ch]){showToast("Chapter logged!","✓");}
+
+  prevTotal=newTotal;
+  save();
+  updateHero();
+  renderBooks();
+}
+
+// ── Confetti ──
+function fireConfetti(){
+  const c=document.getElementById("confetti-container");
+  c.innerHTML="";
+  const colors=["#a8d8d0","#ffd700","#ff6b6b","#c8f0e8","#7ab8b0","#ffffff"];
+  for(let i=0;i<30;i++){
+    const el=document.createElement("div");
+    const size=5+Math.random()*7;
+    el.className="confetti";
+    el.style.cssText=`left:${20+Math.random()*60}%;width:${size}px;height:${size}px;background:${colors[i%6]};border-radius:2px;animation-delay:${Math.random()*.5}s`;
+    c.appendChild(el);
+  }
+  setTimeout(()=>c.innerHTML="",2800);
+}
+
+// ── Toast ──
+function showToast(msg,icon="✓",dur=2200){
+  if(toastTimer)clearTimeout(toastTimer);
+  const t=document.getElementById("toast");
+  t.innerHTML=`<span style="font-size:18px">${icon}</span>${msg}`;
+  t.style.display="flex";
+  toastTimer=setTimeout(()=>t.style.display="none",dur);
+}
+
+// ── Celebrate ──
+function showCelebrate(r){
+  document.getElementById("cel-icon").textContent=r.icon;
+  document.getElementById("cel-label").textContent=r.label;
+  document.getElementById("cel-msg").textContent=r.msg;
+  document.getElementById("celebrate-overlay").style.display="flex";
+}
+function hideCelebrate(){document.getElementById("celebrate-overlay").style.display="none";}
+
+// ── Badges ──
+function showBadges(){
+  const td=totalDone();
+  const list=document.getElementById("badge-list");
+  list.innerHTML=REWARDS.map(r=>{
+    const earned=r.at<=td;
+    return `<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid #0f1a1c;opacity:${earned?1:.35}">
+      <div style="width:44px;height:44px;border-radius:12px;background:${earned?"#0a2530":"#0a1215"};border:1px solid ${earned?"#2a5a60":"#1a2530"};display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${r.icon}</div>
+      <div><div style="font-size:14px;font-weight:600;color:${earned?"#a8d8d0":"#4a7070"}">${r.label}</div>
+      <div style="font-size:12px;color:#4a7070;margin-top:2px">${earned?"Earned! "+r.msg:"Unlock at "+r.at+" chapters"}</div></div>
+      ${earned?`<div style="margin-left:auto;font-size:16px">✅</div>`:""}
+    </div>`;
+  }).join("");
+  document.getElementById("badge-overlay").style.display="flex";
+}
+function hideBadges(){document.getElementById("badge-overlay").style.display="none";}
+
+// ── Filter ──
+function setFilter(f){
+  curFilter=f;
+  ["ALL","OT","NT"].forEach(x=>{
+    const btn=document.getElementById("f-"+x);
+    btn.className="filter-btn "+(x===f?"active":"inactive");
+  });
+  renderBooks();
+}
+
+// ── Init ──
+load();
+updateHero();
+renderBooks();
+</script>
+</body>
+</html>
